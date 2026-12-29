@@ -1,0 +1,14 @@
+# Pictures of all the screens. Usage: look.py <width> <height> [board] -> tools/shots/<width>-*.jpg
+import pathlib, sys
+from playwright.sync_api import sync_playwright
+W, H = int(sys.argv[1]), int(sys.argv[2]); look = 'board' if 'board' in sys.argv else 'page'; here = pathlib.Path(__file__).parent; S = here / 'shots'; S.mkdir(exist_ok=True); url = (here.parent / 'dist/index.html').resolve().as_uri(); tag = f'{W}{"b" if look == "board" else ""}'
+with sync_playwright() as p:
+    b = p.chromium.launch(); phone = W < 700; c = b.new_context(viewport={'width': W, 'height': H}, has_touch=phone, is_mobile=phone, device_scale_factor=2 if phone else 1); pg = c.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
+    shot = lambda n: (pg.wait_for_timeout(250), pg.screenshot(path=str(S / f'{tag}-{n}.jpg'), type='jpeg', quality=80)); over = lambda n: (lambda w: w > 0 and print('WIDER THAN THE SCREEN', n, w))(pg.evaluate("document.querySelector('#page').scrollWidth - document.querySelector('#page').clientWidth"))
+    act = lambda a: pg.locator(f'[data-act={a}]').first.click(); G = lambda s: pg.evaluate(f'(() => {{ const R = __q.R, g = R.game; {s} }})()')
+    pg.goto(url); pg.evaluate(f"document.documentElement.dataset.look = '{look}'"); shot('1cover'); pg.fill('#who', 'ნინო'); pg.keyboard.press('Enter'); pg.wait_for_timeout(260); pg.screenshot(path=str(S / f'{tag}-1turn.jpg'), type='jpeg', quality=70); pg.wait_for_timeout(600); shot('2menu'); over('menu'); act('words'); shot('3words'); over('words'); act('home'); act('solo'); shot('4solo'); over('solo')
+    act('begin'); pg.wait_for_timeout(300); shot('5spin'); G("g.S.seq = ['ბ']; R.fresh();"); act('call'); pg.wait_for_timeout(450); shot('6land'); pg.wait_for_selector('.rows', timeout=5000); W_ = dict(city='ბათუმი', country='ბელგია', name='ბარბარე', surname='ბერიძე', animal='კატა', plant='ბაბუცა')
+    for k, v in W_.items(): pg.fill('#w-' + k, v)
+    pg.focus('#w-river'); shot('7write'); over('write'); G("g.S.until = Date.now();"); pg.wait_for_selector('.grid', timeout=4000); shot('8check'); over('check'); pg.evaluate("document.querySelector('#page').scrollTo(0, 9999)"); shot('8check2')
+    for i in range(3): G("g.ready(R.me); g.call(g.caller(), g.S.seq[0]); g.write(); for (const c of g.S.cfg.cats) g.S.ans[R.me][c] = Math.random() < .8 ? R.game.W.any(c, g.S.letter) : ''; g.check();")
+    G('g.ready(R.me); g.call(g.caller(), g.S.seq[0]); g.write();'); pg.evaluate("document.querySelector('#page').scrollTo(0, 0)"); shot('7write5'); G("for (const c of g.S.cfg.cats) g.S.ans[R.me][c] = R.game.W.any(c, g.S.letter); g.check(); g.ready(R.me);"); pg.wait_for_timeout(1100); shot('9end'); over('end'); print(tag, 'errors', errs); b.close()

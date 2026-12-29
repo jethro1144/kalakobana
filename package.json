@@ -1,0 +1,1 @@
+{"name":"kalakobana","private":true,"type":"module","scripts":{"build":"node build.mjs","pack":"node tools/pack.mjs","test":"node --test test/*.test.mjs"},"dependencies":{"@fontsource-variable/noto-sans-georgian":"^5.2.0","esbuild":"^0.25.10","peerjs":"^1.5.5"}}
